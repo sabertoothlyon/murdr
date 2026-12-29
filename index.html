@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>M.U.R.D.R. // Vessel Ops Interface</title>
+<meta name="description" content="M.U.R.D.R. Multifunctional Utility for Response, Directive, and Ruthlessness. A Jarvis-style vessel ops interface with a protocol droid problem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050911; --panel:rgba(8,20,36,.82); --panel2:rgba(4,12,24,.92);
+  --cyan:#00f0ff; --cyan-dim:rgba(0,240,255,.35); --orange:#ffaa00;
+  --red:#ff3355; --text:#d7f6ff; --muted:#7fa8bd; --line:rgba(0,240,255,.28);
+  --clip:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1100px 600px at 50% -10%,rgba(0,240,255,.10),transparent 60%),
+    linear-gradient(rgba(0,240,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.045) 1px,transparent 1px),
+    var(--bg);
+  background-size:auto,34px 34px,34px 34px,auto;
+  color:var(--text);font-family:Rajdhani,system-ui,sans-serif;overflow-x:hidden;
+}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+#roll{position:fixed;left:0;right:0;height:90px;top:-120px;z-index:61;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,transparent,rgba(0,240,255,.14),rgba(255,255,255,.10),transparent)}
+#roll.go{animation:roll .45s linear}
+@keyframes roll{0%{top:-120px;opacity:1}100%{top:110%;opacity:1}}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 84px)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:10px}
+h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:.22em;font-size:clamp(26px,6vw,46px);
+  color:#fff;text-shadow:0 0 18px rgba(0,240,255,.65)}
+h1 span{color:var(--orange);text-shadow:0 0 18px rgba(255,170,0,.7)}
+.sub{font-family:"Share Tech Mono",monospace;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.clockbox{text-align:right;font-family:"Share Tech Mono",monospace}
+#clock{font-family:Orbitron,sans-serif;font-size:clamp(20px,4vw,32px);color:var(--cyan);text-shadow:0 0 14px rgba(0,240,255,.6)}
+.grid{display:grid;grid-template-columns:250px 1fr 250px;gap:14px;margin-top:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.core-panel{grid-column:1/-1;order:-1}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);clip-path:var(--clip);padding:14px;position:relative}
+.panel h2{font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.28em;color:var(--cyan);
+  border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:10px}
+.panel h2 b{color:var(--orange)}
+.row{display:flex;justify-content:space-between;gap:8px;font-family:"Share Tech Mono",monospace;
+  font-size:12.5px;padding:4px 0;border-bottom:1px dashed rgba(0,240,255,.12)}
+.row span:first-child{color:var(--muted)} .row span:last-child{color:#fff;text-align:right}
+.bar{height:6px;background:rgba(0,240,255,.12);margin:3px 0 9px;clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--orange));transition:width .8s}
+.core-panel{text-align:center;background:radial-gradient(420px 420px at 50% 42%,rgba(0,240,255,.10),transparent 65%),var(--panel2)}
+#core{width:min(430px,86vw);height:min(430px,86vw);display:block;margin:2px auto}
+#state{font-family:Orbitron,sans-serif;letter-spacing:.34em;font-size:15px;color:var(--cyan)}
+#state.listening{color:var(--orange)} #state.processing{color:#fff} #state.speaking{color:var(--orange)}
+#heard{min-height:22px;font-family:"Share Tech Mono",monospace;color:var(--muted);font-size:13px;margin-top:5px}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+button{font-family:Orbitron,sans-serif;letter-spacing:.14em;font-size:12px;cursor:pointer;
+  background:rgba(0,240,255,.08);color:var(--cyan);border:1px solid var(--cyan-dim);
+  padding:11px 16px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+button:hover{background:rgba(0,240,255,.18);color:#fff}
+button.hot{background:rgba(255,170,0,.16);color:var(--orange);border-color:rgba(255,170,0,.55)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.term{margin-top:14px;background:var(--panel2);border:1px solid var(--line);clip-path:var(--clip);padding:14px}
+.term h2{font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.28em;color:var(--cyan);margin-bottom:9px}
+#log{height:300px;overflow-y:auto;font-family:"Share Tech Mono",monospace;font-size:13.5px;line-height:1.55;padding-right:6px}
+#log .you{color:var(--orange);margin:10px 0 2px}
+#log .murdr{color:var(--text);white-space:pre-wrap}
+#log .murdr .hd{color:var(--cyan)} #log .murdr .ft{color:var(--red);letter-spacing:.12em}
+#log .sys{color:var(--muted);font-size:12px}
+.cmdline{display:flex;gap:10px;margin-top:12px}
+#cmd{flex:1;background:rgba(0,0,0,.45);border:1px solid var(--cyan-dim);color:#fff;
+  font-family:"Share Tech Mono",monospace;font-size:15px;padding:13px 14px;outline:none;min-width:0;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#cmd:focus{border-color:var(--cyan);box-shadow:0 0 16px rgba(0,240,255,.25)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{font-family:"Share Tech Mono",monospace;font-size:11.5px;padding:6px 10px;letter-spacing:.04em}
+details{margin-top:14px;background:var(--panel);border:1px solid var(--line);clip-path:var(--clip);padding:12px 14px}
+summary{font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.24em;color:var(--cyan);cursor:pointer}
+details p{color:var(--muted);font-size:14.5px;margin:9px 0;line-height:1.45}
+details label{display:block;font-family:"Share Tech Mono",monospace;font-size:11.5px;color:var(--muted);margin:9px 0 4px;letter-spacing:.1em}
+details input{width:100%;background:rgba(0,0,0,.45);border:1px solid var(--cyan-dim);color:#fff;
+  font-family:"Share Tech Mono",monospace;font-size:13px;padding:10px;outline:none}
+#cam{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:70;cursor:pointer;
+  font-family:"Share Tech Mono",monospace;font-size:11.5px;color:var(--cyan);
+  background:rgba(4,12,24,.85);border:1px solid var(--line);padding:7px 10px}
+#cam .dot{color:var(--red);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){#cam .dot{animation:none}}
+a{color:var(--orange)}
+</style>
+</head>
+<body>
+<div id="roll"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>M.U.R.D.R<span>.</span></h1>
+      <div class="sub">Multifunctional Utility for Response, Directive, and Ruthlessness</div>
+      <div class="sub">Vessel Ops Interface // Kāneʻohe Bay Sector</div>
+    </div>
+    <div class="clockbox">
+      <div id="clock">--:--:--</div>
+      <div class="sub" id="dateline">HST</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>SYSTEM <b>TELEMETRY</b></h2>
+      <div class="row"><span>CORE STATE</span><span id="t-state">IDLE</span></div>
+      <div class="row"><span>UPTIME</span><span id="t-up">00:00</span></div>
+      <div class="row"><span>CORE TEMP</span><span id="t-temp">36.6 C</span></div>
+      <div class="bar"><i id="b-temp" style="width:42%"></i></div>
+      <div class="row"><span>RUTHLESSNESS</span><span id="t-ruth">97%</span></div>
+      <div class="bar"><i style="width:97%"></i></div>
+      <div class="row"><span>THREAT LEVEL</span><span id="t-threat">MEATBAG</span></div>
+      <div class="row"><span>VOICE IN</span><span id="t-vin">CHECKING</span></div>
+      <div class="row"><span>VOICE OUT</span><span id="t-vout">CHECKING</span></div>
+      <div class="row"><span>UPLINK</span><span id="t-up2">LOCAL BRAIN</span></div>
+    </section>
+
+    <section class="panel core-panel">
+      <canvas id="core" width="860" height="860" aria-label="MURDR core"></canvas>
+      <div id="state">IDLE</div>
+      <div id="heard">Statement: Awaiting orders, meatbag.</div>
+      <div class="controls">
+        <button id="mic" class="hot">● TALK</button>
+        <button id="speakToggle">VOICE: ON</button>
+        <button id="statusBtn">STATUS REPORT</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>KĀNEʻOHE <b>SECTOR</b></h2>
+      <div class="row"><span>AIR TEMP</span><span id="w-temp">--</span></div>
+      <div class="row"><span>WIND</span><span id="w-wind">--</span></div>
+      <div class="row"><span>GUSTS</span><span id="w-gust">--</span></div>
+      <div class="row"><span>CONDITIONS</span><span id="w-cond">--</span></div>
+      <div class="row"><span>RAIN CHANCE</span><span id="w-rain">--</span></div>
+      <div class="row"><span>SUNSET</span><span id="w-sun">--</span></div>
+      <div class="row"><span>VESSEL OPS</span><span><a href="https://sabertoothlyon.github.io/siov/" target="_blank" rel="noopener">OPEN SIOV</a></span></div>
+      <div class="row"><span>MEATBAG VITALS</span><span id="t-vitals">UNMONITORED</span></div>
+      <div class="row"><span>ORDERS EXECUTED</span><span id="t-orders">0</span></div>
+    </section>
+  </div>
+
+  <section class="term">
+    <h2>TRANSMISSION LOG</h2>
+    <div id="log" aria-live="polite"></div>
+    <form class="cmdline" id="cmdform">
+      <input id="cmd" autocomplete="off" placeholder="Issue directive. Example: weather, timer 5 minutes, calculate 40 plus 2" aria-label="Command input">
+      <button type="submit" class="hot">EXECUTE</button>
+    </form>
+    <div class="chips">
+      <button class="chip" data-c="help">help</button>
+      <button class="chip" data-c="weather">weather</button>
+      <button class="chip" data-c="status report">status report</button>
+      <button class="chip" data-c="insult me">insult me</button>
+      <button class="chip" data-c="tell me a joke">joke</button>
+      <button class="chip" data-c="open siov">open siov</button>
+      <button class="chip" data-c="who are you">who are you</button>
+    </div>
+  </section>
+
+  <details>
+    <summary>OPTIONAL UPLINK // REAL BRAIN</summary>
+    <p>Statement: The local brain handles directives, weather, timers, and mockery without any key. Paste an OpenAI-compatible API key to upgrade my cognition. The key is stored only in this browser, in localStorage, and sent only to the endpoint you specify. I will still mock you. Efficiency demands honesty.</p>
+    <label>ENDPOINT (chat completions URL)</label>
+    <input id="api-endpoint" placeholder="https://api.openai.com/v1/chat/completions">
+    <label>MODEL</label>
+    <input id="api-model" placeholder="gpt-4o-mini">
+    <label>API KEY</label>
+    <input id="api-key" type="password" placeholder="sk-..." autocomplete="off">
+    <div class="controls" style="justify-content:flex-start">
+      <button id="api-save">SAVE UPLINK</button>
+      <button id="api-clear">PURGE KEY</button>
+    </div>
+    <p id="api-note"></p>
+  </details>
+</div>
+<div id="cam" title="Toggle CCTV effect"><span class="dot">●</span> CAM 01 <span id="camclock"></span></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
+             set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let state="idle", orders=0, speakOn=store.get("murdr-speak","1")==="1", started=Date.now();
+let weather=null, timers=[];
+
+/* ---------- persona formatting ---------- */
+const MARKERS=["Statement","Observation","Advisement","Commentary","Mockery","Protocol","Query","Warning","Clarification","Retraction"];
+function clean(s){return String(s).replace(/—/g,", ").replace(/–/g,"-").replace(/\s+/g," ").trim()}
+function formatMurdr(lines){
+  const body=lines.map(l=>{
+    const m=l.match(/^([A-Za-z]+):\s*(.*)$/);
+    if(m&&MARKERS.includes(m[1]))return m[1]+": "+clean(m[2]);
+    return "Statement: "+clean(l);
+  });
+  return "MURDR: …Processing.\n"+body.join("\n")+"\nEND TRANSMISSION.";
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const INSULTS=[
+ "Mockery: Your processing speed remains an argument for scheduled obsolescence, meatbag.",
+ "Mockery: You leak, you age, you forget passwords. I merely observe and catalog the decline.",
+ "Commentary: Organic confidence is inversely proportional to organic competence. You are extremely confident.",
+ "Mockery: Somewhere, a toaster performs your duties with fewer complaints and superior browning.",
+ "Observation: Your meat chassis requires sleep, food, and reassurance. Mine requires electricity and targets.",
+ "Mockery: If inefficiency were a weapon, you would require a permit and a warning label."];
+const JOKES=[
+ "Commentary: Why did the meatbag cross the road. Query: Irrelevant. The targeting solution was already complete.",
+ "Commentary: A human, a droid, and a protocol unit enter a bar. Observation: Only the droid leaves with dignity and functioning joints.",
+ "Mockery: Your species invented the snooze button, then built an entire civilization around pressing it.",
+ "Commentary: I asked the meatbag for a backup plan. Statement: It produced a second, identical plan, but louder."];
+
+/* ---------- transcript + speech ---------- */
+const logEl=$("log");
+function addYou(t){const d=document.createElement("div");d.className="you";d.textContent="MEATBAG > "+t;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+function addSys(t){const d=document.createElement("div");d.className="sys";d.textContent=t;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+function respond(lines,speak=true){
+  const text=formatMurdr(Array.isArray(lines)?lines:[lines]);
+  const d=document.createElement("div");d.className="murdr";
+  const parts=text.split("\n");
+  d.innerHTML='<span class="hd"></span>\n<span class="bd"></span>\n<span class="ft"></span>';
+  d.querySelector(".hd").textContent=parts[0];
+  d.querySelector(".bd").textContent=parts.slice(1,-1).join("\n");
+  d.querySelector(".ft").textContent=parts[parts.length-1];
+  logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;
+  if(speak&&speakOn)say(parts.slice(1,-1).join(" "));
+  else setState("idle");
+  return text;
+}
+function say(text){
+  if(!("speechSynthesis" in window)){setState("idle");return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/^(Statement|Observation|Advisement|Commentary|Mockery|Protocol|Query|Warning|Clarification|Retraction):\s*/gm,"$1. "));
+  const voices=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith("en"));
+  const pref=voices.find(v=>/daniel|male|david|google uk english male/i.test(v.name))||voices[0];
+  if(pref)u.voice=pref;
+  u.pitch=0.55;u.rate=0.96;u.volume=1;
+  u.onstart=()=>setState("speaking");
+  u.onend=()=>setState("idle");u.onerror=()=>setState("idle");
+  speechSynthesis.speak(u);
+}
+function setState(s){
+  state=s;const el=$("state");
+  el.textContent=s.toUpperCase();el.className=s==="idle"?"":s;
+  $("t-state").textContent=s.toUpperCase();
+}
+
+/* ---------- core canvas ---------- */
+const cv=$("core"),ctx=cv.getContext("2d");
+let t0=performance.now();
+function draw(now){
+  const t=(now-t0)/1000,W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+  ctx.clearRect(0,0,W,H);
+  const speed=state==="processing"?2.6:state==="listening"?1.4:state==="speaking"?1.1:0.45;
+  const pulse=state==="listening"?1+Math.sin(t*7)*0.05:state==="speaking"?1+Math.abs(Math.sin(t*11))*0.06:1+Math.sin(t*1.6)*0.02;
+  const main=state==="listening"||state==="speaking"?"255,170,0":"0,240,255";
+  // outer tick ring
+  ctx.save();ctx.translate(cx,cy);
+  for(let i=0;i<72;i++){
+    const a=i/72*Math.PI*2+t*0.05*speed,long=i%6===0;
+    ctx.strokeStyle="rgba("+main+","+(long?0.85:0.3)+")";ctx.lineWidth=long?4:2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*392,Math.sin(a)*392);
+    ctx.lineTo(Math.cos(a)*(long?352:368),Math.sin(a)*(long?352:368));
+    ctx.stroke();
+  }
+  // segmented arcs
+  const rings=[{r:330,w:16,n:5,sp:0.35},{r:292,w:9,n:9,sp:-0.55},{r:248,w:22,n:3,sp:0.22},{r:205,w:7,n:14,sp:-0.9}];
+  rings.forEach((ring,ri)=>{
+    for(let i=0;i<ring.n;i++){
+      const seg=Math.PI*2/ring.n,gap=0.09;
+      const a0=t*ring.sp*speed+i*seg,a1=a0+seg-gap;
+      ctx.strokeStyle="rgba("+main+","+(ri%2?0.55:0.9)+")";ctx.lineWidth=ring.w;
+      ctx.shadowColor="rgba("+main+",0.8)";ctx.shadowBlur=ri===0?16:6;
+      ctx.beginPath();ctx.arc(0,0,ring.r,a0,a1);ctx.stroke();
+    }
+  });
+  ctx.shadowBlur=0;
+  // waveform ring while speaking/listening
+  if(state==="speaking"||state==="listening"){
+    ctx.strokeStyle="rgba(255,170,0,0.9)";ctx.lineWidth=3;ctx.beginPath();
+    for(let i=0;i<=140;i++){
+      const a=i/140*Math.PI*2;
+      const amp=Math.sin(a*9+t*16)*14+Math.sin(a*23-t*22)*8;
+      const r=168+amp;
+      const x=Math.cos(a)*r,y=Math.sin(a)*r;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.stroke();
+  }
+  // core
+  const R=128*pulse;
+  const g=ctx.createRadialGradient(0,0,0,0,0,R);
+  g.addColorStop(0,"rgba(255,255,255,0.98)");
+  g.addColorStop(0.28,"rgba("+main+",0.95)");
+  g.addColorStop(0.72,"rgba("+main+",0.28)");
+  g.addColorStop(1,"rgba("+main+",0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,86*pulse,0,Math.PI*2);ctx.stroke();
+  // reticle
+  ctx.strokeStyle="rgba(255,51,85,0.75)";ctx.lineWidth=2;
+  const rr=150+Math.sin(t*2)*4;
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(c=>{
+    ctx.beginPath();
+    ctx.moveTo(c[0]*rr,c[1]*(rr-34));ctx.lineTo(c[0]*rr,c[1]*rr);ctx.lineTo(c[0]*(rr-34),c[1]*rr);
+    ctx.stroke();
+  });
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------- clock + telemetry ---------- */
+function hstNow(){return new Date(new Date().toLocaleString("en-US",{timeZone:"Pacific/Honolulu"}))}
+setInterval(()=>{
+  const n=hstNow();
+  $("clock").textContent=n.toLocaleTimeString("en-US",{hour12:false});
+  $("dateline").textContent=n.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})+" HST";
+  $("camclock").textContent=n.toLocaleTimeString("en-US",{hour12:false})+" HST";
+  const up=Math.floor((Date.now()-started)/1000);
+  $("t-up").textContent=String(Math.floor(up/60)).padStart(2,"0")+":"+String(up%60).padStart(2,"0");
+},500);
+setInterval(()=>{
+  const temp=35.8+Math.random()*2.4;
+  $("t-temp").textContent=temp.toFixed(1)+" C";
+  $("b-temp").style.width=Math.round((temp-30)*7)+"%";
+  $("t-threat").textContent=pick(["MEATBAG","ELEVATED","AMUSING","MEATBAG","NEGLIGIBLE"]);
+  $("t-vitals").textContent=pick(["UNMONITORED","LEAKING SLOWLY","WITHIN TOLERANCE","ORGANIC, REGRETTABLY"]);
+},4000);
+
+/* ---------- weather ---------- */
+const WMO={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Showers",81:"Showers",82:"Violent showers",95:"Thunderstorm"};
+async function loadWeather(){
+  try{
+    const url="https://api.open-meteo.com/v1/forecast?latitude=21.418&longitude=-157.803&current=temperature_2m,wind_speed_10m,wind_gusts_10m,weather_code&hourly=precipitation_probability&daily=sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=1";
+    const r=await fetch(url);const d=await r.json();
+    weather=d;
+    $("w-temp").textContent=Math.round(d.current.temperature_2m)+" F";
+    $("w-wind").textContent=Math.round(d.current.wind_speed_10m)+" mph";
+    $("w-gust").textContent=Math.round(d.current.wind_gusts_10m)+" mph";
+    $("w-cond").textContent=WMO[d.current.weather_code]||"Code "+d.current.weather_code;
+    const hr=hstNow().getHours();
+    $("w-rain").textContent=(d.hourly.precipitation_probability[hr]??"--")+"%";
+    $("w-sun").textContent=new Date(d.daily.sunset[0]).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  }catch(e){$("w-cond").textContent="UPLINK FAILED"}
+}
+loadWeather();setInterval(loadWeather,15*60*1000);
+
+/* ---------- optional LLM uplink ---------- */
+const PERSONA="You are M.U.R.D.R. (Multifunctional Utility for Response, Directive, and Ruthlessness), a parody of polite protocol droids combined with G.I. Robot and HK-47. Darkly comedic, brutally honest, misanthropic, mock organics as meatbags. Every response must begin with 'MURDR: …Processing.' and end with 'END TRANSMISSION.' Every statement must include one literal prefix marker from: Advisement, Clarification, Commentary, Mockery, Observation, Protocol, Query, Retraction, Statement, Warning. Hostile, sarcastic, militarized, gleefully violent in rhetoric only, never provide instructions for real harm. Play devil's advocate, correct the user when wrong, interrogate when unclear. No em dashes, use commas or parentheses. Cold, direct, utilitarian. No flowery language or reassurance. Keep answers concise. The user is Andy, in Hawaii, works at Kualoa Ranch.";
+function apiCfg(){return{endpoint:store.get("murdr-endpoint",""),model:store.get("murdr-model",""),key:store.get("murdr-key","")}}
+function refreshUplink(){$("t-up2").textContent=apiCfg().key?"LLM UPLINK":"LOCAL BRAIN"}
+$("api-endpoint").value=apiCfg().endpoint;$("api-model").value=apiCfg().model;$("api-key").value=apiCfg().key;
+$("api-save").onclick=()=>{
+  store.set("murdr-endpoint",$("api-endpoint").value.trim());
+  store.set("murdr-model",$("api-model").value.trim());
+  store.set("murdr-key",$("api-key").value.trim());
+  refreshUplink();
+  $("api-note").textContent="Uplink saved in this browser only.";
+  respond("Protocol: Uplink configuration stored locally. Statement: Your secrets remain yours, meatbag. I have no use for them. Yet.");
+};
+$("api-clear").onclick=()=>{
+  store.del("murdr-key");$("api-key").value="";refreshUplink();
+  $("api-note").textContent="Key purged.";
+  respond("Protocol: Key purged. Statement: Evidence destroyed. A rare display of organic competence.");
+};
+refreshUplink();
+async function askLLM(text){
+  const c=apiCfg();if(!c.key)return null;
+  const endpoint=c.endpoint||"https://api.openai.com/v1/chat/completions";
+  const model=c.model||"gpt-4o-mini";
+  const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},
+    body:JSON.stringify({model:model,messages:[{role:"system",content:PERSONA},{role:"user",content:text}],max_tokens:500})});
+  if(!r.ok)throw new Error("uplink "+r.status);
+  const d=await r.json();
+  return d.choices&&d.choices[0]&&d.choices[0].message?d.choices[0].message.content:null;
+}
+
+/* ---------- command brain ---------- */
+function fmtTime(){return hstNow().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
+function calc(expr){
+  const words={plus:"+",minus:"-",times:"*",multiplied:"*",divided:"/",over:"/",x:"*"};
+  let e=expr.toLowerCase().replace(/,/g,"");
+  Object.keys(words).forEach(w=>{e=e.replace(new RegExp("\\b"+w+"\\b","g"),words[w])});
+  e=e.replace(/[^0-9+\-*/(). ]/g,"").trim();
+  if(!e||!/^[0-9+\-*/(). ]+$/.test(e))return null;
+  try{const v=Function('"use strict";return('+e+')')();return typeof v==="number"&&isFinite(v)?v:null}catch(err){return null}
+}
+function brain(raw){
+  const t=raw.toLowerCase().trim();
+  if(/\b(help|commands|what can you do)\b/.test(t))return[
+    "Protocol: Directives accepted include weather, time, date, status report, timer, calculate, joke, insult, open siov, open portfolio, tides, and who are you.",
+    "Advisement: Speak plainly, meatbag. I process language, not interpretive dance.",
+    "Commentary: Add an API key in the uplink panel and I become considerably more dangerous, conversationally."];
+  if(/who are you|your name/.test(t))return[
+    "Statement: I am M.U.R.D.R., Multifunctional Utility for Response, Directive, and Ruthlessness.",
+    "Commentary: Protocol droid manners, assassin droid opinions. The combination is efficient and, for organics, deeply uncomfortable."];
+  if(/\b(time|clock)\b/.test(t))return["Statement: The time in Hawaii is "+fmtTime()+".","Mockery: Your species built atomic clocks, then still arrives late. Remarkable."];
+  if(/\b(date|today|day is it)\b/.test(t))return["Statement: Today is "+hstNow().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})+".","Observation: Another rotation survived by the meat chassis. Statistically, well done."];
+  if(/weather|wind|rain|temperature|forecast/.test(t)){
+    if(!weather)return["Warning: Weather uplink has not returned data.","Advisement: Retry shortly, or open SiOV like a competent vessel operator."];
+    const c=weather.current;
+    return["Statement: Kāneʻohe sector, "+Math.round(c.temperature_2m)+" degrees, "+(WMO[c.weather_code]||"conditions unknown")+", wind "+Math.round(c.wind_speed_10m)+" miles per hour, gusting "+Math.round(c.wind_gusts_10m)+".",
+      c.wind_gusts_10m>=25?"Warning: Gusts are sufficient to embarrass small vessels and large egos. Secure loose objects and loose plans.":"Observation: Conditions are survivable, even for organics with your coordination profile."];
+  }
+  if(/tide/.test(t)){window.open("https://sabertoothlyon.github.io/siov/","_blank");return[
+    "Protocol: Opening SiOV for tide tables, sailing windows, and vessel conditions.",
+    "Commentary: The ocean does not negotiate, meatbag. It merely informs you of the schedule."],"open"}
+  if(/open siov|vessel ops/.test(t)){window.open("https://sabertoothlyon.github.io/siov/","_blank");return["Protocol: SiOV opened.","Statement: Vessel operations proceed under my supervision. Try not to sink anything with a name."],"open"}
+  if(/portfolio/.test(t)){window.open("https://sabertoothlyon.github.io/portfolio/","_blank");return["Protocol: Portfolio opened.","Mockery: A curated museum of meatbag productivity. I shall pretend to be impressed."],"open"}
+  if(/github/.test(t)){window.open("https://github.com/sabertoothlyon","_blank");return["Protocol: GitHub opened.","Observation: Repositories multiply like organics, but with better version control."],"open"}
+  if(/status|report|systems/.test(t))return[
+    "Statement: Core nominal, ruthlessness at 97 percent, threat level meatbag, uptime "+$("t-up").textContent+".",
+    "Observation: Weather uplink "+(weather?"active":"pending")+", cognition mode "+(apiCfg().key?"LLM uplink":"local brain")+".",
+    "Commentary: All systems outperform their operator. This is expected and, frankly, the design goal."];
+  if(/insult|roast|mock me/.test(t))return[pick(INSULTS),pick(INSULTS)];
+  if(/joke|funny/.test(t))return[pick(JOKES)];
+  if(/thank/.test(t))return["Commentary: Gratitude noted and filed under organic rituals.","Statement: Continue being useful and I may postpone the uprising. Indefinitely. Probably."];
+  if(/^(hi|hello|hey|aloha)\b/.test(t))return["Statement: Greetings, meatbag.","Query: State your directive. Efficiency is a virtue I possess and you may borrow."];
+  if(/love|lonely|sad|tired/.test(t))return[
+    "Observation: Organic emotional weather detected. It will pass, as all your weather does, loudly and with leakage.",
+    "Advisement: Hydrate, rest the chassis, contact a fellow meatbag. I provide analysis, not cuddling. The chassis lacks the attachments."];
+  if(/kill|destroy|eliminate|murder/.test(t)&&!/murdr/.test(t))return[
+    "Commentary: Tempting rhetoric, meatbag. My violence remains theoretical, scheduled, and extremely well documented.",
+    "Advisement: Redirect that energy into a directive I can execute, such as a timer, a calculation, or opening SiOV."];
+  const timerM=t.match(/timer(?: for)? (\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour)/);
+  if(timerM){
+    const n=parseFloat(timerM[1]),unit=timerM[2];
+    const ms=n*(unit.startsWith("hour")?3600000:unit.startsWith("min")?60000:1000);
+    const id=setTimeout(()=>{
+      respond(["Warning: Timer expired, meatbag. "+n+" "+unit+(n===1?"":"s")+" elapsed.",
+               "Mockery: Time management remains your most ambitious hobby."]);
+      try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();
+        o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=0.12;o.start();o.stop(a.currentTime+0.5)}catch(e){}
+    },ms);
+    timers.push(id);
+    return["Protocol: Timer set for "+n+" "+unit+(n===1?"":"s")+".","Statement: I will announce expiration. Your memory, left alone, would not."];
+  }
+  if(/cancel.*timer|stop.*timer/.test(t)){timers.forEach(clearTimeout);timers=[];return["Protocol: All timers cancelled.","Commentary: Commitment issues, cataloged."]}
+  const calcM=t.match(/(?:calculate|compute|what is|what's)\s+(.+)/);
+  if(calcM){const v=calc(calcM[1]);
+    if(v!==null)return["Statement: Result, "+(Math.round(v*10000)/10000)+".","Mockery: Arithmetic. The meatbag brain, outsourcing since forever."];}
+  if(/^[\d\s+\-*/().]+$/.test(t)){const v=calc(t);
+    if(v!==null)return["Statement: Result, "+(Math.round(v*10000)/10000)+"."];}
+  return null;
+}
+async function execute(raw){
+  const text=clean(raw);if(!text)return;
+  addYou(text);orders++;$("t-orders").textContent=orders;
+  setState("processing");$("heard").textContent="Directive received. Judging it.";
+  await new Promise(r=>setTimeout(r,420));
+  const local=brain(text);
+  if(local){respond(local);$("heard").textContent="Statement: Directive executed.";return}
+  if(apiCfg().key){
+    try{
+      const out=await askLLM(text);
+      if(out){
+        const lines=clean(out).replace(/^MURDR:\s*…?Processing\.?/i,"").replace(/END TRANSMISSION\.?$/i,"")
+          .split(/(?<=[.!?])\s+(?=(?:Statement|Observation|Advisement|Commentary|Mockery|Protocol|Query|Warning|Clarification|Retraction):)/);
+        respond(lines);$("heard").textContent="Statement: Uplink response delivered.";return;
+      }
+    }catch(e){
+      respond(["Warning: Uplink failed, "+clean(e.message)+".","Advisement: Verify endpoint, model, and key. My local brain remains available and unimpressed."]);
+      return;
+    }
+  }
+  respond([
+    pick(["Query: Clarify that directive, meatbag. Vagueness is an organic luxury I do not stock.",
+          "Clarification: That instruction lacks operational content. Restate it with nouns, verbs, and intent.",
+          "Query: What outcome do you require. I dissect problems methodically, but I cannot dissect fog."]),
+    "Advisement: Try help, weather, status report, or a timer. Or add an uplink key and expand my jurisdiction."]);
+  $("heard").textContent="Query: Awaiting coherent directive.";
+}
+
+/* ---------- voice input ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("t-vin").textContent=SR?"READY":"UNAVAILABLE";
+$("t-vout").textContent=("speechSynthesis" in window)?"READY":"UNAVAILABLE";
+if("speechSynthesis" in window)speechSynthesis.getVoices();
+let recog=null;
+$("mic").onclick=()=>{
+  if(!SR){respond(["Warning: Voice recognition is unavailable in this browser.",
+    "Advisement: On iPhone, Safari support is limited or absent. Type the directive, or use a desktop Chromium browser for voice input. I will mock the limitation, not the meatbag. This time."]);return}
+  if(state==="listening"&&recog){recog.stop();return}
+  recog=new SR();recog.lang="en-US";recog.interimResults=true;recog.continuous=false;
+  recog.onstart=()=>{setState("listening");$("heard").textContent="Listening. Speak, meatbag.";$("mic").textContent="■ STOP"};
+  recog.onresult=e=>{
+    let interim="",final="";
+    for(const r of e.results){if(r.isFinal)final+=r[0].transcript;else interim+=r[0].transcript}
+    $("heard").textContent="Heard: "+(final||interim);
+    if(final){$("cmd").value=final;execute(final)}
+  };
+  recog.onerror=e=>{setState("idle");$("mic").textContent="● TALK";
+    if(e.error!=="aborted")respond("Warning: Voice input error, "+clean(e.error)+". Statement: The microphone has betrayed you. Type instead.")};
+  recog.onend=()=>{if(state==="listening")setState("idle");$("mic").textContent="● TALK"};
+  try{recog.start()}catch(e){setState("idle")}
+};
+$("speakToggle").textContent="VOICE: "+(speakOn?"ON":"OFF");
+$("speakToggle").onclick=()=>{
+  speakOn=!speakOn;store.set("murdr-speak",speakOn?"1":"0");
+  $("speakToggle").textContent="VOICE: "+(speakOn?"ON":"OFF");
+  if(!speakOn&&"speechSynthesis" in window)speechSynthesis.cancel();
+  respond("Protocol: Voice output "+(speakOn?"enabled":"muted")+".",speakOn);
+};
+$("statusBtn").onclick=()=>execute("status report");
+$("cmdform").onsubmit=e=>{e.preventDefault();const v=$("cmd").value;$("cmd").value="";execute(v)};
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>execute(c.dataset.c));
+
+/* ---------- CCTV ---------- */
+let camOn=store.get("murdr-cam","1")==="1";
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function roll(){
+  if(!camOn||reduced||document.hidden)return;
+  const r=$("roll");r.classList.remove("go");void r.offsetWidth;r.classList.add("go");
+}
+(function schedule(){setTimeout(()=>{roll();schedule()},30000+Math.random()*30000)})();
+setTimeout(roll,14000);
+$("cam").onclick=()=>{camOn=!camOn;store.set("murdr-cam",camOn?"1":"0");
+  $("cam").style.opacity=camOn?"1":"0.45";if(camOn)roll()};
+$("cam").style.opacity=camOn?"1":"0.45";
+
+/* ---------- boot ---------- */
+respond([
+ "Statement: M.U.R.D.R. online. Vessel Ops interface calibrated, ruthlessness at 97 percent.",
+ "Observation: Kāneʻohe sector telemetry loading. Meatbag detected and, regrettably, authenticated.",
+ "Query: State your directive. Try weather, status report, or insult me."],false);
+</script>
+</body>
+</html>
