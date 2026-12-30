@@ -21,6 +21,13 @@ fronted by a protocol droid with HK-47 manners.
 - Built-in local brain, no key required: weather (Open-Meteo, Kāneʻohe), time,
   date, status report, timers, calculations, jokes, insults, open SiOV/portfolio/GitHub
 - Live sector panel: temp, wind, gusts, rain chance, sunset
+- CARROT-style quirks: persistent mood/contempt meter (core turns red when
+  murderous, green when almost fond), 14 achievements with badges, bribe
+  credits earned by complimenting MURDR and spent to unlock sing / dance /
+  compliment me / tell me a secret, passive-aggressive reminders
+  ("remind me to hydrate in 5 minutes"), idle nagging, fake system warnings,
+  battery shaming, abandonment contempt, hidden phrases (pod bay doors,
+  barrel roll) and a Konami code
 - Optional uplink: paste an OpenAI-compatible API key (stored only in your
   browser's localStorage) for full conversational cognition in character
 

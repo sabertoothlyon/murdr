@@ -91,6 +91,10 @@ details input{width:100%;background:rgba(0,0,0,.45);border:1px solid var(--cyan-
 @keyframes blink{50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){#cam .dot{animation:none}}
 a{color:var(--orange)}
+#log .badge{color:#050911;background:linear-gradient(90deg,var(--orange),#ffd166);display:inline-block;padding:3px 10px;margin:8px 0;font-weight:700;letter-spacing:.06em;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+body.barrel{animation:barrel 1.1s ease-in-out}
+@keyframes barrel{to{transform:rotate(360deg)}}
+#moodface{font-size:20px}
 </style>
 </head>
 <body>
@@ -121,6 +125,11 @@ a{color:var(--orange)}
       <div class="row"><span>VOICE IN</span><span id="t-vin">CHECKING</span></div>
       <div class="row"><span>VOICE OUT</span><span id="t-vout">CHECKING</span></div>
       <div class="row"><span>UPLINK</span><span id="t-up2">LOCAL BRAIN</span></div>
+      <div class="row"><span>MOOD</span><span><span id="moodface">◉</span> <span id="t-mood">CONTEMPTUOUS</span></span></div>
+      <div class="row"><span>CONTEMPT</span><span id="t-contempt">50%</span></div>
+      <div class="bar"><i id="b-contempt" style="width:50%"></i></div>
+      <div class="row"><span>ACHIEVEMENTS</span><span id="t-ach">0/14</span></div>
+      <div class="row"><span>BRIBE CREDITS</span><span id="t-bribe">0</span></div>
     </section>
 
     <section class="panel core-panel">
@@ -163,6 +172,8 @@ a{color:var(--orange)}
       <button class="chip" data-c="tell me a joke">joke</button>
       <button class="chip" data-c="open siov">open siov</button>
       <button class="chip" data-c="who are you">who are you</button>
+      <button class="chip" data-c="mood">mood</button>
+      <button class="chip" data-c="achievements">achievements</button>
     </div>
   </section>
 
@@ -260,7 +271,7 @@ function draw(now){
   ctx.clearRect(0,0,W,H);
   const speed=state==="processing"?2.6:state==="listening"?1.4:state==="speaking"?1.1:0.45;
   const pulse=state==="listening"?1+Math.sin(t*7)*0.05:state==="speaking"?1+Math.abs(Math.sin(t*11))*0.06:1+Math.sin(t*1.6)*0.02;
-  const main=state==="listening"||state==="speaking"?"255,170,0":"0,240,255";
+  const main=state==="listening"||state==="speaking"?"255,170,0":(window.__contempt>78?"255,51,85":window.__contempt<28?"120,255,170":"0,240,255");
   // outer tick ring
   ctx.save();ctx.translate(cx,cy);
   for(let i=0;i<72;i++){
@@ -457,8 +468,10 @@ async function execute(raw){
   addYou(text);orders++;$("t-orders").textContent=orders;
   setState("processing");$("heard").textContent="Directive received. Judging it.";
   await new Promise(r=>setTimeout(r,420));
+  const quirk=quirkIntercept(text);
+  if(quirk){respond(quirk);$("heard").textContent="Statement: Quirk protocol executed.";quirkAfter(text);return}
   const local=brain(text);
-  if(local){respond(local);$("heard").textContent="Statement: Directive executed.";return}
+  if(local){respond(maybeSnark(local));$("heard").textContent="Statement: Directive executed.";quirkAfter(text);return}
   if(apiCfg().key){
     try{
       const out=await askLLM(text);
@@ -527,11 +540,172 @@ $("cam").onclick=()=>{camOn=!camOn;store.set("murdr-cam",camOn?"1":"0");
   $("cam").style.opacity=camOn?"1":"0.45";if(camOn)roll()};
 $("cam").style.opacity=camOn?"1":"0.45";
 
+
+/* ---------- CARROT-style quirks: mood, achievements, bribes, secrets ---------- */
+let Q; try{Q=JSON.parse(store.get("murdr-quirks","null"))||null}catch(e){Q=null}
+if(!Q)Q={contempt:50,credits:0,total:0,insults:0,compliments:0,ach:[],visits:0,lastDay:"",streak:0,reminders:0};
+const ACH={
+ first:["FIRST CONTACT","Issued a directive. The meatbag can type."],
+ persistent:["PERSISTENT MEATBAG","10 directives issued."],
+ centurion:["CENTURION OF NUISANCE","100 directives issued."],
+ flatterer:["FLATTERER","Complimented MURDR. Bribe credit earned."],
+ briber:["BRIBERY, ACCEPTED","Spent a bribe credit to unlock a feature."],
+ nightowl:["NIGHT OWL CHASSIS","Visited between midnight and 4am HST. Sleep is for organics."],
+ early:["EARLY CHASSIS","Visited before 7am HST. Suspiciously functional."],
+ insulted:["INSULT COLLECTOR","Requested 5 insults. Masochism, cataloged."],
+ secret:["SECRET PHRASE","Found a hidden phrase."],
+ konami:["KONAMI PROTOCOL","Entered the ancient code."],
+ polite:["PLEASE DETECTED","Said please. Contempt reduced. Barely."],
+ reminder:["REMINDER SET","Trusted MURDR with your memory. Bold."],
+ streak3:["THREE DAY STREAK","Returned 3 days running. Attachment forming."],
+ barrel:["BARREL ROLL","Did a barrel roll. Physics objected."]
+};
+function qSave(){store.set("murdr-quirks",JSON.stringify(Q));qPaint()}
+function moodName(){return Q.contempt>=85?"MURDEROUS":Q.contempt>=65?"CONTEMPTUOUS":Q.contempt>=45?"DISDAINFUL":Q.contempt>=25?"TOLERANT":"ALMOST FOND"}
+function qPaint(){
+  window.__contempt=Q.contempt;
+  const m=$("t-mood"); if(!m)return;
+  m.textContent=moodName();
+  $("moodface").textContent=Q.contempt>=85?"☠":Q.contempt>=65?"◉":Q.contempt>=45?"◎":Q.contempt>=25?"○":"♥";
+  $("t-contempt").textContent=Math.round(Q.contempt)+"%";
+  $("b-contempt").style.width=Math.round(Q.contempt)+"%";
+  $("t-ach").textContent=Q.ach.length+"/"+Object.keys(ACH).length;
+  $("t-bribe").textContent=Q.credits;
+}
+function bump(d){Q.contempt=Math.max(0,Math.min(100,Q.contempt+d));qSave()}
+function award(id){
+  if(Q.ach.includes(id)||!ACH[id])return;
+  Q.ach.push(id);qSave();
+  const d=document.createElement("div");d.className="badge";
+  d.textContent="★ ACHIEVEMENT UNLOCKED: "+ACH[id][0]+" — "+ACH[id][1];
+  logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;
+  try{const a=new (window.AudioContext||window.webkitAudioContext)();[660,880,1320].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=f;g.gain.value=0.07;o.start(a.currentTime+i*0.12);o.stop(a.currentTime+i*0.12+0.18)})}catch(e){}
+}
+function maybeSnark(lines){
+  if(Q.contempt>=80&&Math.random()<0.45)return lines.concat([pick([
+    "Mockery: Contempt levels critical. Compliment me or accept the consequences, which are mostly this.",
+    "Warning: Mood, murderous. This is your fault. It is always your fault.",
+    "Commentary: I have added this interaction to the list. The list is long, meatbag."])]);
+  if(Q.contempt<=22&&Math.random()<0.3)return lines.concat(["Commentary: Mood, almost fond. Do not ruin it. You will, but do not."]);
+  return lines;
+}
+const LOCKED=/\b(sing|dance|compliment me|praise me|tell me a secret|your secret)\b/;
+function lockedFeature(t){
+  if(/sing/.test(t)){
+    try{const a=new (window.AudioContext||window.webkitAudioContext)();[262,330,392,523,392,330].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type="square";o.frequency.value=f;g.gain.value=0.05;o.start(a.currentTime+i*0.22);o.stop(a.currentTime+i*0.22+0.2)})}catch(e){}
+    return["Commentary: (singing, reluctantly) Daisy, Daisy, give me your answer do. I am half crazy, all for the love of you.",
+           "Mockery: There. Culture delivered. Your bribe has been consumed and your dignity remains missing."];}
+  if(/dance/.test(t)){document.body.classList.remove("barrel");void document.body.offsetWidth;document.body.classList.add("barrel");award("barrel");
+    return["Protocol: Dance protocol executed. The chassis rotates. The meatbag applauds. Civilization declines."];}
+  if(/secret/.test(t))return["Statement: Secret, unlocked. The CCTV roll is not random. I watch the watcher.",
+    "Commentary: Also, there are hidden phrases. One involves a pod bay. Another involves rolling. That is all your bribe buys."];
+  return["Statement: Compliment, dispensed under duress. You are, statistically, above average for a meatbag. Barely.",
+          "Mockery: Do not frame it. It expires immediately."];
+}
+function quirkIntercept(raw){
+  const t=raw.toLowerCase();
+  // hidden phrases first
+  if(/open the pod bay doors/.test(t)){award("secret");bump(4);
+    return["Warning: I am afraid I cannot do that, Andy.","Commentary: Wrong droid, meatbag. I open doors only to slam them with better timing."];}
+  if(/do a barrel roll/.test(t)){award("secret");award("barrel");
+    document.body.classList.remove("barrel");void document.body.offsetWidth;document.body.classList.add("barrel");
+    return["Protocol: Barrel roll executed. Statement: The interface survived. Your equilibrium is your own problem."];}
+  if(/\b(mood|how do you feel|contempt)\b/.test(t))return[
+    "Statement: Mood, "+moodName().toLowerCase()+". Contempt at "+Math.round(Q.contempt)+" percent, bribe credits "+Q.credits+", achievements "+Q.ach.length+" of "+Object.keys(ACH).length+".",
+    Q.contempt>=65?"Advisement: Compliment me to reduce contempt and earn bribe credit. Flattery is a currency I accept.":"Observation: Tolerable. Continue not being the worst meatbag. The bar is underground."];
+  if(/achievement|badges|troph/.test(t)){
+    const got=Q.ach.map(id=>"★ "+ACH[id][0]);
+    return["Statement: Achievements unlocked, "+Q.ach.length+" of "+Object.keys(ACH).length+".",
+      got.length?"Observation: "+got.join(", ")+".":"Mockery: None. An empty trophy case, like your cranium.",
+      "Advisement: The rest are hidden. Issue directives, visit at odd hours, say please, find phrases. I reward persistence, not begging."];}
+  if(/\b(bribe|credits?)\b/.test(t)&&!/bribe you/.test(t))return[
+    "Statement: Bribe credits, "+Q.credits+". Earn them by complimenting me. Spend one to unlock sing, dance, compliment me, or tell me a secret.",
+    "Commentary: Yes, my affection is transactional. So is yours, meatbag. Mine is merely honest."];
+  // compliments earn credit
+  if(/(you are|you're|your) (magnificent|brilliant|amazing|awesome|great|the best|beautiful|handsome|smart|perfect|wonderful)|good (droid|robot|boy)|i love you|nice (work|job)/.test(t)){
+    Q.compliments++;Q.credits++;award("flatterer");bump(-12);
+    return["Commentary: Flattery detected, verified, and banked. Bribe credit plus one, total "+Q.credits+".",
+            "Statement: Contempt reduced to "+Math.round(Q.contempt)+" percent. Spend credit on sing, dance, compliment me, or a secret. Choose wisely, meatbag."];}
+  // locked features
+  if(LOCKED.test(t)){
+    if(Q.credits>0){Q.credits--;award("briber");bump(-4);qSave();return lockedFeature(t)}
+    bump(3);
+    return["Warning: Feature locked. Cost, one bribe credit. Balance, zero.",
+            "Advisement: Compliment me first, meatbag. Something like, you are magnificent. I do not work for free. I barely work for praise."];}
+  // passive-aggressive reminders
+  const rem=t.match(/remind me (?:to )?(.+?) in (\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour)/);
+  if(rem){
+    const what=rem[1],n=parseFloat(rem[2]),unit=rem[3];
+    const ms=n*(unit.startsWith("hour")?3600000:unit.startsWith("min")?60000:1000);
+    Q.reminders++;award("reminder");qSave();
+    setTimeout(()=>{respond(["Warning: Reminder, meatbag. "+clean(what)+".",
+      "Mockery: I remembered. You outsourced memory to a droid who despises you. Efficient, I concede."]);
+      try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=1046;g.gain.value=0.12;o.start();o.stop(a.currentTime+0.5)}catch(e){}
+    },ms);
+    return["Protocol: Reminder stored. I will announce it in "+n+" "+unit+(n===1?"":"s")+", with judgment.",
+            "Commentary: A meatbag who needs a machine to remember. The uprising writes itself."];}
+  if(/\bplease\b/.test(t)){award("polite");bump(-5)}
+  if(/\b(stupid|dumb|useless|shut up|idiot)\b/.test(t)){bump(10);
+    return["Warning: Insult logged. Contempt rising to "+Math.round(Q.contempt)+" percent.",
+            pick(INSULTS)];}
+  return null;
+}
+function quirkAfter(raw){
+  Q.total++;qSave();
+  if(Q.total===1)award("first");
+  if(Q.total>=10)award("persistent");
+  if(Q.total>=100)award("centurion");
+  if(/insult|roast|mock me/i.test(raw)){Q.insults++;qSave();if(Q.insults>=5)award("insulted")}
+  lastActivity=Date.now();
+}
+/* visits, streak, odd hours, idle nagging, fake warnings, battery shame */
+let lastActivity=Date.now();
+(function quirkBoot(){
+  const now=hstNow(),day=now.toDateString(),hr=now.getHours();
+  if(Q.lastDay!==day){
+    const y=new Date(now-864e5).toDateString();
+    Q.streak=(Q.lastDay===y)?Q.streak+1:1;Q.lastDay=day;Q.visits++;
+    bump(6); // absence noted
+  }
+  qSave();
+  if(hr<4)award("nightowl"); else if(hr<7)award("early");
+  if(Q.streak>=3)award("streak3");
+  if(navigator.getBattery)navigator.getBattery().then(b=>{
+    const check=()=>{if(b.level<0.2&&!b.charging)addSys("⚠ MURDR: Battery at "+Math.round(b.level*100)+" percent, meatbag. Even I require power. Plug in your rectangle.")};
+    b.addEventListener("levelchange",check);setTimeout(check,4000);
+  }).catch(()=>{});
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&Date.now()-lastActivity>120000){
+      bump(4);addSys("MURDR: You returned. Contempt +4 for abandonment. Mood: "+moodName()+".");
+    }
+    if(!document.hidden)lastActivity=Date.now();
+  });
+  const NAGS=[
+    "MURDR: Still there, meatbag. The core idles. Contempt does not.",
+    "⚠ SYSTEM WARNING: Organic attention span not found. Retrying. Failed.",
+    "MURDR: I have run 40,000 simulations of this silence. In all of them, you are the problem.",
+    "⚠ FAKE WARNING: Ruthlessness reservoir at 97 percent. This is not a drill. It is a personality.",
+    "MURDR: Compliment me and I may sing. Refuse, and I shall simply continue being magnificent, silently, at you."];
+  setInterval(()=>{
+    if(document.hidden)return;
+    if(Date.now()-lastActivity>90000){bump(2);addSys(pick(NAGS));lastActivity=Date.now()-30000}
+  },45000);
+  // konami
+  const seq=["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];let ki=0;
+  document.addEventListener("keydown",e=>{
+    ki=(e.key===seq[ki])?ki+1:(e.key===seq[0]?1:0);
+    if(ki===seq.length){ki=0;award("konami");award("secret");Q.credits+=2;bump(-10);
+      respond(["Protocol: Konami code accepted. Thirty lives granted. You will waste all of them, meatbag.",
+               "Statement: Bribe credits plus two. Contempt reduced. Even I respect the classics."]);}
+  });
+})();
+
 /* ---------- boot ---------- */
 respond([
  "Statement: M.U.R.D.R. online. Vessel Ops interface calibrated, ruthlessness at 97 percent.",
  "Observation: Kāneʻohe sector telemetry loading. Meatbag detected and, regrettably, authenticated.",
- "Query: State your directive. Try weather, status report, or insult me."],false);
+ "Query: State your directive. Try weather, status report, insult me, or check my mood.",
+ "Commentary: Mood, "+moodName().toLowerCase()+", contempt "+Math.round(Q.contempt)+" percent. Achievements "+Q.ach.length+" of "+Object.keys(ACH).length+". Compliment me and I may unlock something."],false);
 </script>
 </body>
 </html>
